@@ -79,4 +79,4 @@ Then open `report/module_summary.docx` in Microsoft Word and export it to PDF as
 
 ## Data Licence
 
-The UCI Adult dataset is distributed under CC BY 4.0 (Becker & Kohavi, 1996). Cite it as: Becker, B., & Kohavi, R. (1996). *Adult* [Data set]. UCI Machine Learning Repository. https://doi.org/10.24432/C5XW20
+The UCI Adult dataset is distributed under CC BY 4.0 (Becker & Kohavi, 1996). Cite it as: Becker, B., & Kohavi, R. (1996). *Adult* [Data set]. UCI Machine Learning Repository. <https://doi.org/10.24432/C5XW20>
