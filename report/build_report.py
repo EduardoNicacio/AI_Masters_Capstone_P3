@@ -154,7 +154,8 @@ REFERENCES = [
         ("Scikit-learn developers. (n.d.). ", None, None),
         ("Permutation feature importance", None, True),
         (
-            ". https://scikit-learn.org/stable/modules/permutation_importance.html",
+            ". Retrieved December 28, 2026, from "
+            "https://scikit-learn.org/stable/modules/permutation_importance.html",
             None,
             None,
         ),
