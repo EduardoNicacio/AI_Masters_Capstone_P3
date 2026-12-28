@@ -79,6 +79,7 @@ REQUIRED_CITATIONS = (
     "Friedman, 2001",
     "Pedregosa et al., 2011",
     "Saito & Rehmsmeier, 2015",
+    "Scikit-learn developers, n.d.",
 )
 
 # Reference entries in alphabetical order by first author's surname. Each entry
@@ -101,7 +102,7 @@ REFERENCES = [
     ],
     [
         (
-            "Ding, F., Hardt, M., Miller, J., & Schmidt, L. (2021). Retiring adult: "
+            "Ding, F., Hardt, M., Miller, J., & Schmidt, L. (2021). Retiring Adult: "
             "New datasets for fair machine learning. In M. Ranzato, A. Beygelzimer, "
             "Y. Dauphin, P. Liang, & J. Wortman Vaughan (Eds.), ",
             None,
@@ -148,6 +149,15 @@ REFERENCES = [
         ),
         ("PLOS ONE, 10", None, True),
         ("(3), Article e0118432. https://doi.org/10.1371/journal.pone.0118432", None, None),
+    ],
+    [
+        ("Scikit-learn developers. (n.d.). ", None, None),
+        ("Permutation feature importance", None, True),
+        (
+            ". https://scikit-learn.org/stable/modules/permutation_importance.html",
+            None,
+            None,
+        ),
     ],
 ]
 
@@ -413,10 +423,11 @@ BODY_BLOCKS = [
         "(0.0493, SD 0.0034), and capital loss (0.0420, SD 0.0032). Occupation (0.0223), "
         "hours per week (0.0179), and workclass (0.0056) have smaller effects, while "
         "relationship (0.0052) and native country (0.0007) add almost nothing once the "
-        "other columns are present, which is expected because relationship and marital "
-        "status carry overlapping information and permutation importance splits credit "
-        "between correlated features (Breiman, 2001). The standard deviations across "
-        "shuffles are small relative to the leading values, so the top of this ranking "
+        "other columns are present. Relationship and marital status carry overlapping "
+        "information, and when two features are strongly correlated, permuting one "
+        "leaves the other available to the model, which can lower the reported "
+        "importance of both features (Scikit-learn developers, n.d.). The standard "
+        "deviations across shuffles are small relative to the leading values, so the top of this ranking "
         "is stable on the test set; the ranking was used for interpretation only and "
         "the model was not changed after it was computed.",
     ),
@@ -508,23 +519,25 @@ BODY_BLOCKS = [
         "relationships that belong to that time and place. Ding et al. (2021) "
         "reconstruct the Adult data from Census sources and show that idiosyncrasies of "
         "the UCI Adult dataset limit its external validity, which is why they built "
-        "newer multi-year datasets from the American Community Survey. In this analysis "
-        "the clearest sign of that dependence is the feature ranking: capital gain, a "
-        "1994 tax-and-investment quantity, is by far the strongest signal (mean drop in "
-        "test average precision 0.2260), ahead of education-num (0.0708) and age "
-        "(0.0493). Wage levels, tax rules, and the composition of jobs have changed "
-        "since 1994, so applying this model to current records would require retraining "
-        "on current data and repeating the evaluation.",
+        "newer multi-year datasets from the American Community Survey. The feature "
+        "ranking points to another time-sensitive input: capital gain is by far the "
+        "strongest signal (mean drop in test average precision 0.2260), ahead of "
+        "education-num (0.0708) and age (0.0493), and its meaning may shift with tax "
+        "rules and time. Wage levels, tax rules, and the composition of jobs have "
+        "changed since 1994, so applying this model to current records would require "
+        "retraining on current data and repeating the evaluation.",
     ),
     (
         "body",
         "The target is imbalanced, with only 23.93% of records above $50,000, and that "
         "imbalance shapes the errors. At the fixed threshold the model misses 822 of "
         "2,336 actual high earners (recall 0.6481) and wrongly flags 399 of 7,422 lower "
-        "earners. The average-precision score (0.8318) is inflated relative to what a "
-        "balanced problem would produce because its baseline equals the positive rate "
-        "(0.2394), which is why the precision-recall curve in Figure 1 and the baseline "
-        "in Table 2 are reported together. Rare subgroups are harder still: three of "
+        "earners. The average-precision score (0.8318) must be read against its own "
+        "baseline: for a no-skill model, average precision equals the positive rate "
+        "(0.2394) rather than 0.5, so 0.8318 should be compared with 0.2394 and not "
+        "with scores from data that have a different class balance (Saito & Rehmsmeier, "
+        "2015). That is why the precision-recall curve in Figure 1 and the baseline in "
+        "Table 2 are reported together. Rare subgroups are harder still: three of "
         "the five race groups had fewer than 500 test records, so their audit rates rest "
         "on between 84 and 311 people.",
     ),
@@ -692,6 +705,8 @@ def add_caption(anchor, number, title, heading_template, parent):
         title_run._r.insert(0, deepcopy(run_properties))
     title_run.bold = False
     title_run.italic = True
+    # APA 7 sets table and figure numbers and titles flush left.
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.LEFT
     paragraph.paragraph_format.keep_with_next = True
     anchor.addnext(new_element)
     return new_element
@@ -849,6 +864,14 @@ def build_report():
     reference_anchor = paragraphs[REFERENCE_HEADING_INDEX]._p
     for segments in REFERENCES:
         reference_anchor = add_cloned_paragraph(reference_anchor, reference_template, segments, document)
+
+    # The template ends with an empty reference-style paragraph. Once the
+    # reference list reaches the bottom of the page, that blank paragraph can
+    # spill onto a blank extra page, so drop trailing empty paragraphs.
+    for paragraph in reversed(document.paragraphs):
+        if paragraph.text.strip():
+            break
+        remove_paragraph(paragraph)
 
     # Guard against template placeholders leaking into the finished report.
     full_text = "\n".join(paragraph.text for paragraph in document.paragraphs)
